@@ -111,7 +111,8 @@ capture, its sidecars and the finished `export.mp4`.
 ```sh
 recordo windows         # list recordable windows and their ids
 recordo devices         # list microphones and cameras, and the names the config accepts
-recordo list            # list past recordings
+recordo list            # list past recordings, newest first
+recordo delete 2        # move recording 2 from the list (or a folder name) to the Trash
 recordo render          # re-render the most recent recording
 recordo render <path>   # re-render a specific one
 recordo compress --max-mb 25    # shrink the latest export for an upload limit
@@ -119,6 +120,32 @@ recordo config          # browse and edit settings
 ```
 
 `render` picks up config changes without needing a new capture.
+
+### Recording a Rex terminal pane
+
+In [Rex](https://www.superlogical.com/rex), recordo can record another pane's terminal
+instead of a window:
+
+```sh
+recordo rex                     # pick from the terminal panes in this Rex session
+recordo rex <block>             # a block ID, the end of one, or a label (see `rex block ls`)
+recordo rex ls                  # list the panes it can record
+recordo rex convert             # redraw the latest terminal recording, e.g. --font-size 16
+```
+
+It records the pane's **text**, not its pixels: Rex reports each change to the screen and
+recordo redraws it, so the pane does not have to be on screen. It is drawn the way the Rex
+app draws it: the app's terminal font, the pane's cell size and the theme's background,
+text and cursor colours, read from Rex.app when recording starts. The camera holds still
+and the pane keeps its layout; `--zoom 45` makes the camera follow the text cursor and zoom
+in while you type, and `--fill-tab` zooms the pane to fill its tab while recording. The
+pane gets Rex's pane header — its title (live, as the program changes it) and the pane
+controls — in place of the drawn window frame; `--no-header` leaves just the terminal.
+Otherwise it renders like any other recording.
+
+`--font` and `--font-size` override the font; for a `-Regular` font file its `-Bold`,
+`-Italic` and `-BoldItalic` siblings are picked up too. A Nerd Font in `~/Library/Fonts`
+supplies prompt icons. Run recordo from a different pane than the one you record.
 
 ## Settings
 
@@ -300,6 +327,10 @@ The cursor tap listens for **mouse events only** — no keyboard event type is r
 so it cannot observe keystrokes even with Input Monitoring granted. Cursor position is
 polled and needs no permission at all.
 
+A terminal recording talks to Rex only through the `rex` command, which reaches the local
+Rex server. Its `terminal.jsonl` holds every screen the pane showed, as text, and counts
+as raw: `prune` removes it along with `capture.mp4`.
+
 `capture.mp4` is the **unredacted** recording: for a browser it still contains the tab
 strip and address bar that the render removes. Keeping it lets you re-render without
 re-recording, but it does mean the raw version stays on disk:
@@ -325,6 +356,11 @@ including known limitations.
   the capture is cropped from one display. Move it fully onto the screen.
 - Rendering runs several times faster than real time at laptop resolutions, with less
   headroom at 4K.
+- **Terminal recordings** (`recordo rex`) record no voice over or webcam yet, and draw
+  no inline images (kitty graphics, sixel). Rex's theme and font are read from the app's
+  preferences rather than an API, so a future Rex version could move them; recordo then
+  says so and falls back to palette colours and Go Mono. Cursor effects (Rex's cursor
+  shaders) are not drawn. recordo cannot record the pane it runs in.
 
 
 ## Licence

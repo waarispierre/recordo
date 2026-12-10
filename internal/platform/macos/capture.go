@@ -9,7 +9,7 @@ package macos
 
 /*
 #cgo CFLAGS: -x objective-c -fobjc-arc -mmacosx-version-min=15.0
-#cgo LDFLAGS: -framework ScreenCaptureKit -framework AVFoundation -framework CoreMedia -framework CoreVideo -framework ApplicationServices -framework CoreGraphics -framework Foundation
+#cgo LDFLAGS: -framework ScreenCaptureKit -framework AVFoundation -framework CoreMedia -framework CoreVideo -framework ApplicationServices -framework CoreGraphics -framework CoreText -framework Foundation
 #include <stdlib.h>
 #include "bridge.h"
 */

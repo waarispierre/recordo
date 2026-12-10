@@ -18,6 +18,7 @@ import (
 	"github.com/waarispierre/recordo/internal/features/record"
 	"github.com/waarispierre/recordo/internal/features/recordings"
 	"github.com/waarispierre/recordo/internal/features/render"
+	"github.com/waarispierre/recordo/internal/features/rexblock"
 	"github.com/waarispierre/recordo/internal/features/settings"
 	"github.com/waarispierre/recordo/internal/platform/macos"
 )
@@ -41,7 +42,7 @@ func rootCommand() *cobra.Command {
 		},
 	}
 	cli.Register(root)
-	root.AddCommand(record.Command(), render.Command(), compress.Command(), settings.Command())
+	root.AddCommand(record.Command(), render.Command(), compress.Command(), settings.Command(), rexblock.Command())
 	root.AddCommand(doctor.Commands()...)
 	root.AddCommand(recordings.Commands()...)
 	return root

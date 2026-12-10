@@ -61,6 +61,9 @@ internal/features/
   recordings/         list, prune, rename, delete (command.go, tab.go)
   settings/           config.toml (command.go, tab.go)
   doctor/             doctor, windows, devices (command.go)
+  rexblock/           record a Rex terminal pane as text (record.go), draw it into
+                        capture.mp4 + sidecars (convert.go, raster.go, boxdraw.go,
+                        header.go: Rex's pane header)
 internal/tui/         the full-screen app's shell: tabs, layout, status, key routing
   kit/                what tabs share: the Tab interface, drawing, popups, lists, keys
 internal/cli/         what commands share: global flags, styles, loading config
@@ -69,7 +72,9 @@ internal/platform/    talks to the machine; no feature logic
   gpu/                WebGPU compositor and shader.wgsl
   ffmpeg/             finding and probing ffmpeg/ffprobe
   clock/              mach time
-internal/domain/      pure models: camera, pip, pauses, telemetry, frames, session, config
+  rex/                the rex CLI: resolving blocks, zoom, the snapshot stream (stream.lua)
+internal/domain/      pure models: camera, pip, pauses, telemetry, frames, session, config,
+                        termscreen (a Rex vt snapshot → a grid of styled cells)
 ```
 
 Three rules keep the slices independent:

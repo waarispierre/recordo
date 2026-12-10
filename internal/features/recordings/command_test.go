@@ -1,10 +1,14 @@
 package recordings
 
 import (
-	"github.com/waarispierre/recordo/internal/cli"
+	"bufio"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
+
+	"github.com/waarispierre/recordo/internal/cli"
+	"github.com/waarispierre/recordo/internal/domain/session"
 )
 
 // sandboxHome points HOME (and so the config and recordings folders) at a temp dir.
@@ -53,5 +57,44 @@ func TestPruneAllRemovesWholeRecordings(t *testing.T) {
 	}
 	if cli.Exists(dir) {
 		t.Fatal("--all should remove the folder")
+	}
+}
+
+func TestDeleteByNumberNameAndPath(t *testing.T) {
+	home := sandboxHome(t)
+	old := recording(t, home, "2024-01-01_10-00-00", "capture.mp4")
+	mid := recording(t, home, "2024-01-02_10-00-00_demo", "capture.mp4", "export.mp4")
+	newest := recording(t, home, "2024-01-03_10-00-00", "capture.mp4")
+	var trashed []string
+	saved := trash
+	trash = func(s *session.Session) error { trashed = append(trashed, s.Dir); return nil }
+	t.Cleanup(func() { trash = saved })
+
+	// 1 is the newest, as `recordo list` numbers them; the same recording twice is
+	// deleted once.
+	if err := cmdDelete([]string{"1", "2024-01-02_10-00-00_demo", newest}, true, nil); err != nil {
+		t.Fatal(err)
+	}
+	if len(trashed) != 2 || trashed[0] != newest || trashed[1] != mid {
+		t.Errorf("trashed %v", trashed)
+	}
+
+	// Without --yes, anything but y cancels.
+	trashed = nil
+	if err := cmdDelete([]string{old}, false, bufio.NewReader(strings.NewReader("n\n"))); err != nil {
+		t.Fatal(err)
+	}
+	if len(trashed) != 0 {
+		t.Error("a cancelled delete deleted something")
+	}
+
+	// Nothing outside the recordings folder, and nothing at all if one argument is bad.
+	for _, args := range [][]string{{"9"}, {"nope"}, {home}, {"1", "nope"}} {
+		if err := cmdDelete(args, true, nil); err == nil {
+			t.Errorf("%v should fail", args)
+		}
+	}
+	if len(trashed) != 0 {
+		t.Errorf("a failed delete trashed %v", trashed)
 	}
 }

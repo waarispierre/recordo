@@ -12,6 +12,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -202,12 +203,16 @@ func (s *Session) Export() string       { return filepath.Join(s.Dir, "export.mp
 func (s *Session) Camera() string       { return filepath.Join(s.Dir, "camera.mp4") }
 func (s *Session) CameraFrames() string { return filepath.Join(s.Dir, "camera_frames.json") }
 
+// Terminal is the raw snapshot log of a recorded terminal: every screen it showed, as
+// escape sequences. Only terminal recordings have one.
+func (s *Session) Terminal() string { return filepath.Join(s.Dir, "terminal.jsonl") }
+
 // HasExport reports whether the recording has been rendered.
 func (s *Session) HasExport() bool { return exists(s.Export()) }
 
 // rawFiles are the raw capture and its sidecars — everything Prune would remove.
 func (s *Session) rawFiles() []string {
-	return []string{s.Capture(), s.Telemetry(), s.Frames(), s.Camera(), s.CameraFrames()}
+	return []string{s.Capture(), s.Telemetry(), s.Frames(), s.Camera(), s.CameraFrames(), s.Terminal()}
 }
 
 // RawBytes is the bytes held by the raw capture and its sidecars — everything DropRaw
@@ -226,7 +231,9 @@ func (s *Session) RawBytes() uint64 {
 //
 // The raw capture is the unredacted one: for a browser it still contains the tab strip,
 // address bar and bookmarks that the render deliberately removes. Keeping it forever
-// means the redaction only ever applied to the copy you share. camera.mp4, when present,
+// means the redaction only ever applied to the copy you share. terminal.jsonl, from a
+// terminal recording, holds every screen the terminal showed while recording, in text.
+// camera.mp4, when present,
 // is the most personal file in the folder — a raw recording of your face — so leaving it
 // out here would be a privacy bug, not just an oversight.
 func (s *Session) DropRaw() error {
@@ -263,6 +270,44 @@ func (s *Session) Label() (string, bool) {
 		return "", false
 	}
 	return parts[2], true
+}
+
+// DisplayName is the recording's name for people: when it was made, relative to now,
+// plus its label — "Today, 10:46", "Yesterday, 16:05 · demo", "Mon 8 Dec, 10:46",
+// "3 Nov 2025, 09:12". A folder whose name is not a timestamp shows as it is.
+func (s *Session) DisplayName(now time.Time) string {
+	base := filepath.Base(s.Dir)
+	parts := strings.SplitN(base, "_", 3)
+	if len(parts) < 2 {
+		return base
+	}
+	t, err := time.ParseInLocation(stampLayout, parts[0]+"_"+parts[1], now.Location())
+	if err != nil {
+		return base
+	}
+	day := func(t time.Time) time.Time { return time.Date(t.Year(), t.Month(), t.Day(), 0, 0, 0, 0, t.Location()) }
+	var when string
+	switch today := day(now); {
+	case day(t).Equal(today):
+		when = "Today, " + t.Format("15:04")
+	case day(t).Equal(today.AddDate(0, 0, -1)):
+		when = "Yesterday, " + t.Format("15:04")
+	case t.Year() == now.Year():
+		when = t.Format("Mon 2 Jan, 15:04")
+	default:
+		when = t.Format("2 Jan 2006, 15:04")
+	}
+	if label, ok := s.Label(); ok {
+		when += " · " + label
+	}
+	return when
+}
+
+// NewestFirst is sessions in reverse order: All returns oldest first.
+func NewestFirst(sessions []*Session) []*Session {
+	out := slices.Clone(sessions)
+	slices.Reverse(out)
+	return out
 }
 
 // SetLabel renames the folder to carry label, keeping its timestamp prefix. An empty

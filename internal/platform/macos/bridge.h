@@ -114,4 +114,9 @@ void rc_main_loop(void);
 // Default microphone's name, or NULL.
 char *rc_default_microphone(void);
 
+// Draws a UTF-8 emoji, or emoji sequence, with Apple Color Emoji fitted and centred in a
+// w×h premultiplied RGBA buffer, top row first. false when the emoji font cannot draw it
+// as one picture.
+bool rc_draw_emoji(const char *utf8, int w, int h, uint8_t *rgba);
+
 #endif

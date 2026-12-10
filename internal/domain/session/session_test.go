@@ -196,22 +196,23 @@ func TestPrivateFilesAndDirs(t *testing.T) {
 
 func TestDropRawKeepsTheExport(t *testing.T) {
 	s := &Session{Dir: t.TempDir()}
-	for _, p := range []string{s.Capture(), s.Telemetry(), s.Camera(), s.Export(), s.Meta()} {
+	for _, p := range []string{s.Capture(), s.Telemetry(), s.Camera(), s.Terminal(), s.Export(), s.Meta()} {
 		if err := os.WriteFile(p, []byte("12345"), 0o600); err != nil {
 			t.Fatal(err)
 		}
 	}
-	if got := s.RawBytes(); got != 15 {
-		t.Errorf("RawBytes = %d, want 15", got)
+	if got := s.RawBytes(); got != 20 {
+		t.Errorf("RawBytes = %d, want 20", got)
 	}
-	if got := s.Bytes(); got != 25 {
-		t.Errorf("Bytes = %d, want 25", got)
+	if got := s.Bytes(); got != 30 {
+		t.Errorf("Bytes = %d, want 30", got)
 	}
 	if err := s.DropRaw(); err != nil {
 		t.Fatal(err)
 	}
-	// The camera recording is the most personal file there; it must go too.
-	for _, p := range []string{s.Capture(), s.Telemetry(), s.Camera()} {
+	// The camera recording is the most personal file there, and the terminal log holds
+	// every screen in text; both must go too.
+	for _, p := range []string{s.Capture(), s.Telemetry(), s.Camera(), s.Terminal()} {
 		if exists(p) {
 			t.Errorf("%s survived DropRaw", filepath.Base(p))
 		}
@@ -221,5 +222,26 @@ func TestDropRawKeepsTheExport(t *testing.T) {
 	}
 	if _, err := Open(s.Dir); err == nil {
 		t.Error("Open should reject a folder without a capture")
+	}
+}
+
+func TestDisplayName(t *testing.T) {
+	now := time.Date(2026, 12, 10, 15, 0, 0, 0, time.Local)
+	for _, tc := range []struct{ dir, want string }{
+		{"2026-12-10_10-46-44", "Today, 10:46"},
+		{"2026-12-09_16-05-00_demo", "Yesterday, 16:05 · demo"},
+		{"2026-12-08_10-46-00", "Tue 8 Dec, 10:46"},
+		{"2025-11-03_09-12-00_login_flow", "3 Nov 2025, 09:12 · login_flow"},
+		{"misc", "misc"},
+		{"2026-13-45_99-99-99", "2026-13-45_99-99-99"},
+	} {
+		s := &Session{Dir: filepath.Join("/r", tc.dir)}
+		if got := s.DisplayName(now); got != tc.want {
+			t.Errorf("%s: got %q, want %q", tc.dir, got, tc.want)
+		}
+	}
+	all := []*Session{{Dir: "a"}, {Dir: "b"}}
+	if n := NewestFirst(all); n[0].Dir != "b" || all[0].Dir != "a" {
+		t.Error("NewestFirst should reverse a copy")
 	}
 }

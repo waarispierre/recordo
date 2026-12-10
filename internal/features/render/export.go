@@ -93,14 +93,17 @@ type Options struct {
 // meta is the subset of meta.json the render reads. Every field is optional: older
 // recordings lack some of them.
 type meta struct {
-	SourceW  *float64       `json:"source_w"`
-	DisplayW *float64       `json:"display_w"`
-	OriginX  float64        `json:"origin_x"`
-	OriginY  float64        `json:"origin_y"`
-	BundleID string         `json:"bundle_id"`
-	AppName  string         `json:"app_name"`
-	Pauses   []pauses.Pause `json:"pauses"`
-	WebRect  *struct {
+	SourceW  *float64 `json:"source_w"`
+	DisplayW *float64 `json:"display_w"`
+	OriginX  float64  `json:"origin_x"`
+	OriginY  float64  `json:"origin_y"`
+	BundleID string   `json:"bundle_id"`
+	// ZoomPercent is the recording's own zoom, which a terminal recording sets to 0 so
+	// the camera holds still. The config applies when it is absent; --zoom beats both.
+	ZoomPercent *float64       `json:"zoom_percent"`
+	AppName     string         `json:"app_name"`
+	Pauses      []pauses.Pause `json:"pauses"`
+	WebRect     *struct {
 		X, Y, W, H float64
 	} `json:"web_rect"`
 }
@@ -209,6 +212,8 @@ func Run(src, dst string, opts Options) (rep Report, err error) {
 	}
 	if opts.ZoomPercent != nil {
 		cfg.Camera.ZoomPercent = *opts.ZoomPercent
+	} else if m.ZoomPercent != nil {
+		cfg.Camera.ZoomPercent = *m.ZoomPercent
 	}
 	appName := m.AppName
 	if appName == "" {

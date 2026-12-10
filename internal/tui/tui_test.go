@@ -77,16 +77,16 @@ func TestQuittingDuringAJobWaitsForIt(t *testing.T) {
 
 func TestAFinishedJobRefreshesTheRecordings(t *testing.T) {
 	h := tt.Start(t, tui.Overrides{}, func(h *tt.Harness) {
-		h.MakeRecording("2026-01-01_10-00-00", "capture.mp4")
+		h.MakeRecording("2024-01-01_10-00-00", "capture.mp4")
 	})
 	h.Press(tt.Char('3'))
-	h.WaitScreen("2026-01-01_10-00-00  raw only")
+	h.WaitScreen("1 Jan 2024, 10:00  raw only")
 	h.Press(tt.Char('r'))
 	report := h.WaitReport()
 	if !strings.HasPrefix(report, "1920x1080 · 100 frames · 2.0x realtime\nsaved to ") {
 		t.Errorf("report %q", report)
 	}
 	h.Press(tt.Char('x'))
-	h.WaitScreen("2026-01-01_10-00-00  rendered")
+	h.WaitScreen("1 Jan 2024, 10:00  rendered")
 	h.Quit()
 }

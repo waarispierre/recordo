@@ -334,8 +334,17 @@ func (c Config) ResolveChrome(bundleID string) (Chrome, float32) {
 	if bundleID != "" && IsBrowser(bundleID) {
 		return ChromeBrowser, crop
 	}
+	if bundleID == RexBlockBundleID {
+		// A terminal recording draws Rex's own pane header into the capture; a window
+		// frame around it would be a pane inside a window.
+		return ChromeNone, 0
+	}
 	return ChromeNone, 0
 }
+
+// RexBlockBundleID stands in for a bundle identifier in the meta.json of a Rex terminal
+// recording, which has no app window.
+const RexBlockBundleID = "recordo.rex-block"
 
 // browsers are bundle identifiers of browsers whose own chrome should be replaced.
 var browsers = []string{

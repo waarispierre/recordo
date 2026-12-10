@@ -6,10 +6,8 @@ import (
 	"github.com/waarispierre/recordo/internal/cli"
 	"github.com/waarispierre/recordo/internal/features/render"
 	"os"
-	"os/signal"
 	"strconv"
 	"strings"
-	"time"
 
 	"charm.land/lipgloss/v2"
 	"github.com/spf13/cobra"
@@ -54,7 +52,7 @@ func RunCLI(cmd *cobra.Command) error {
 			}
 			fmt.Println()
 		},
-		Stop: func(*pauses.Log) { waitForStop(stdin, cli.Opt.Seconds) },
+		Stop: func(*pauses.Log) { cli.WaitForStop(stdin, cli.Opt.Seconds, nil) },
 		Warn: func(w Warning) { cli.Say("%s %s", cli.Warn, string(w)) },
 	})
 	if err != nil {
@@ -104,48 +102,6 @@ func chooseWindow(in *bufio.Reader, windows []macos.Window) (macos.Window, bool,
 		return macos.Window{}, false, fmt.Errorf("no option %d", choice)
 	}
 	return windows[choice-1], true, nil
-}
-
-// waitForStop blocks until Enter, Ctrl-C, or the time limit, showing elapsed time. Ctrl-C
-// ends the recording rather than killing the process, so the capture is still finalised
-// and the sidecars written.
-func waitForStop(in *bufio.Reader, seconds uint) {
-	done := make(chan struct{}, 2)
-	sig := make(chan os.Signal, 1)
-	signal.Notify(sig, os.Interrupt)
-	defer signal.Stop(sig)
-	go func() {
-		if _, ok := <-sig; ok {
-			done <- struct{}{}
-		}
-	}()
-
-	hint := "press Enter to stop"
-	var limit <-chan time.Time
-	if seconds > 0 {
-		hint = fmt.Sprintf("stopping after %ds", seconds)
-		limit = time.After(time.Duration(seconds) * time.Second)
-	} else {
-		go func() { _, _ = in.ReadString('\n'); done <- struct{}{} }()
-	}
-
-	frames := []string{"●", "●", "◐", "◑", "◒", "◓"}
-	start := time.Now()
-	ticker := time.NewTicker(90 * time.Millisecond)
-	defer ticker.Stop()
-	for i := 0; ; i++ {
-		select {
-		case <-done:
-		case <-limit:
-		case <-ticker.C:
-			e := time.Since(start)
-			lipgloss.Printf("\r  %s %02d:%02d  %s", cli.Red.Render(frames[i%len(frames)]),
-				int(e.Minutes()), int(e.Seconds())%60, cli.Dim.Render(hint))
-			continue
-		}
-		lipgloss.Printf("\r\033[K  %s %.1fs captured\n", cli.Tick, time.Since(start).Seconds())
-		return
-	}
 }
 
 func healthReport(h Health) {

@@ -3,10 +3,13 @@
 package cli
 
 import (
+	"bufio"
 	"fmt"
 	"os"
 	"os/exec"
+	"os/signal"
 	"runtime/debug"
+	"time"
 
 	"charm.land/lipgloss/v2"
 	"github.com/spf13/cobra"
@@ -145,5 +148,48 @@ func Exists(path string) bool {
 func OpenFile(path string) {
 	if !Opt.NoOpen {
 		_ = exec.Command("/usr/bin/open", path).Run()
+	}
+}
+
+// WaitForStop blocks until Enter, Ctrl-C, the time limit, or ended closes, showing
+// elapsed time. Ctrl-C ends the recording rather than killing the process, so the capture
+// is still finalised and the sidecars written. ended may be nil.
+func WaitForStop(in *bufio.Reader, seconds uint, ended <-chan struct{}) {
+	done := make(chan struct{}, 2)
+	sig := make(chan os.Signal, 1)
+	signal.Notify(sig, os.Interrupt)
+	defer signal.Stop(sig)
+	go func() {
+		if _, ok := <-sig; ok {
+			done <- struct{}{}
+		}
+	}()
+
+	hint := "press Enter to stop"
+	var limit <-chan time.Time
+	if seconds > 0 {
+		hint = fmt.Sprintf("stopping after %ds", seconds)
+		limit = time.After(time.Duration(seconds) * time.Second)
+	} else {
+		go func() { _, _ = in.ReadString('\n'); done <- struct{}{} }()
+	}
+
+	frames := []string{"●", "●", "◐", "◑", "◒", "◓"}
+	start := time.Now()
+	ticker := time.NewTicker(90 * time.Millisecond)
+	defer ticker.Stop()
+	for i := 0; ; i++ {
+		select {
+		case <-done:
+		case <-limit:
+		case <-ended:
+		case <-ticker.C:
+			e := time.Since(start)
+			lipgloss.Printf("\r  %s %02d:%02d  %s", Red.Render(frames[i%len(frames)]),
+				int(e.Minutes()), int(e.Seconds())%60, Dim.Render(hint))
+			continue
+		}
+		lipgloss.Printf("\r\033[K  %s %.1fs captured\n", Tick, time.Since(start).Seconds())
+		return
 	}
 }

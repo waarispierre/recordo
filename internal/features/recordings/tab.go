@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"time"
 
 	"charm.land/bubbles/v2/key"
 	"charm.land/bubbles/v2/textinput"
@@ -126,6 +127,7 @@ func (t *Tab) Refresh() {
 	if err != nil {
 		all = nil
 	}
+	all = session.NewestFirst(all)
 	t.recordings = all
 	if len(all) == 0 {
 		t.list.Selected = -1
@@ -284,7 +286,7 @@ func (t *Tab) editKey(k tea.KeyPressMsg) tea.Cmd {
 		if err := s.SetLabel(value); err != nil {
 			t.host.SetStatus("failed: " + err.Error())
 		} else {
-			t.host.SetStatus("renamed to " + filepath.Base(s.Dir))
+			t.host.SetStatus("renamed to " + s.DisplayName(time.Now()))
 		}
 		t.Refresh()
 	case editCompressSize:
@@ -357,13 +359,19 @@ func (t *Tab) Draw(c *lipgloss.Canvas, r kit.Rect) {
 		kit.List{Selected: -1}.Draw(c, r, " recordings ", []string{"no recordings yet — press 1 to make one"})
 		return
 	}
+	now := time.Now()
+	width := 0
+	for _, s := range t.recordings {
+		width = max(width, len([]rune(s.DisplayName(now))))
+	}
 	items := make([]string, len(t.recordings))
 	for i, s := range t.recordings {
 		state := kit.Plain.Foreground(kit.Yellow).Render("raw only")
 		if s.HasExport() {
 			state = kit.Plain.Foreground(kit.Green).Render("rendered")
 		}
-		items[i] = filepath.Base(s.Dir) + "  " + state
+		name := s.DisplayName(now)
+		items[i] = name + strings.Repeat(" ", width-len([]rune(name))) + "  " + state
 	}
 	t.list.Draw(c, r, " recordings ", items)
 }
@@ -372,14 +380,14 @@ func (t *Tab) DrawPopup(c *lipgloss.Canvas, screen kit.Rect) {
 	if e := t.editing; e != nil {
 		switch e.kind {
 		case editCompressSize:
-			kit.DrawEditPopup(c, screen, "compress "+filepath.Base(e.dir), "target size in MB, e.g. 25", e.input)
+			kit.DrawEditPopup(c, screen, "compress "+(&session.Session{Dir: e.dir}).DisplayName(time.Now()), "target size in MB, e.g. 25", e.input)
 		case editLabel:
-			kit.DrawEditPopup(c, screen, "name", "a label kept after the timestamp · blank removes it", e.input)
+			kit.DrawEditPopup(c, screen, "name", "a label shown after the date · blank removes it", e.input)
 		}
 	}
 	if cf := t.confirm; cf != nil {
 		mb := float64(cf.bytes) / 1_000_000
-		name := filepath.Base(cf.dir)
+		name := (&session.Session{Dir: cf.dir}).DisplayName(time.Now())
 		switch cf.kind {
 		case confirmDelete:
 			kit.DrawConfirmPopup(c, screen, " delete recording ", []string{name, "",

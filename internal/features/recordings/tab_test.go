@@ -12,19 +12,21 @@ import (
 func TestRecordingsRenameDropRawAndDelete(t *testing.T) {
 	var rendered, raw string
 	h := tt.Start(t, tui.Overrides{}, func(h *tt.Harness) {
-		rendered = h.MakeRecording("2026-01-01_10-00-00", "capture.mp4", "telemetry.json", "export.mp4")
-		raw = h.MakeRecording("2026-01-02_10-00-00", "capture.mp4")
+		// Past years, so the names do not depend on today's date.
+		raw = h.MakeRecording("2024-01-01_10-00-00", "capture.mp4")
+		rendered = h.MakeRecording("2024-01-02_10-00-00", "capture.mp4", "telemetry.json", "export.mp4")
 	})
 	h.Press(tt.Char('3'))
-	h.WaitScreen("2026-01-01_10-00-00  rendered")
-	h.WaitScreen("2026-01-02_10-00-00  raw only")
+	// Newest first, under readable names.
+	h.WaitScreen("❯ 2 Jan 2024, 10:00  rendered")
+	h.WaitScreen("1 Jan 2024, 10:00  raw only")
 
 	// Rename: prefilled with the current label, which is none.
 	h.Press(tt.Char('n'))
-	h.WaitScreen("a label kept after the timestamp")
+	h.WaitScreen("a label shown after the date")
 	h.Type("demo")
 	h.Press(tt.Enter)
-	h.WaitStatus("renamed to 2026-01-01_10-00-00_demo")
+	h.WaitStatus("renamed to 2 Jan 2024, 10:00 · demo")
 	rendered += "_demo"
 	if !tt.Exists(rendered) {
 		t.Fatal("the folder was not renamed")
@@ -71,8 +73,8 @@ func TestRecordingsRenameDropRawAndDelete(t *testing.T) {
 		t.Fatalf("trashed %v", got)
 	}
 	// The list shrinks and keeps a selection.
-	h.WaitGone("2026-01-02_10-00-00")
-	h.WaitScreen("❯ 2026-01-01_10-00-00_demo")
+	h.WaitGone("1 Jan 2024")
+	h.WaitScreen("❯ 2 Jan 2024, 10:00 · demo")
 	h.Quit()
 }
 

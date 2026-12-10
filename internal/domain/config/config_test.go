@@ -371,6 +371,8 @@ func TestResolveChrome(t *testing.T) {
 		{"auto", "com.google.chrome.canary", ChromeBrowser, 88},
 		{"auto", "com.apple.Terminal", ChromeNone, 0},
 		{"auto", "", ChromeNone, 0},
+		{"auto", RexBlockBundleID, ChromeNone, 0},
+		{"window", RexBlockBundleID, ChromeWindow, 0},
 		{"none", "com.apple.Safari", ChromeNone, 0},
 		{"WINDOW", "com.apple.Safari", ChromeWindow, 0},
 		{"browser", "", ChromeBrowser, 88},
